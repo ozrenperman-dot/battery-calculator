@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Battery Pocket Calculator</title>
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#111827; --panel2:#1f2937; --line:#374151;
+      --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:linear-gradient(180deg,#0b1220 0%,#111827 100%);
+      color:var(--text);min-height:100vh
+    }
+    .app{max-width:560px;margin:0 auto;padding:16px 14px 28px}
+    h1{font-size:22px;margin:8px 0 4px}
+    .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+    .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+    .tab{
+      border:1px solid var(--line);background:var(--panel);color:var(--muted);
+      padding:12px 6px;border-radius:12px;font-weight:700;font-size:13px
+    }
+    .tab.active{background:var(--accent);color:#04110a;border-color:var(--accent)}
+    .card{
+      background:rgba(17,24,39,.96);border:1px solid var(--line);border-radius:16px;
+      padding:14px;margin-bottom:12px;box-shadow:0 8px 30px rgba(0,0,0,.18)
+    }
+    .grid{display:grid;grid-template-columns:1fr 110px;gap:10px 8px;align-items:end}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    label{font-size:12px;color:var(--muted);display:block;margin:0 0 5px 2px}
+    input,select{
+      width:100%;background:#0f172a;color:var(--text);border:1px solid var(--line);
+      border-radius:11px;padding:12px;font-size:16px;outline:none
+    }
+    input:focus,select:focus{border-color:var(--accent)}
+    .full{grid-column:1/-1}
+    .modebar{
+      display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px
+    }
+    .modebtn{
+      border:1px solid var(--line);background:#0f172a;color:var(--muted);
+      border-radius:11px;padding:10px;font-weight:700;font-size:13px
+    }
+    .modebtn.active{background:#16301f;color:#dcfce7;border-color:#166534}
+    .result{
+      border:1px solid #1d4d2d;background:#0b2a18;border-radius:16px;padding:16px;margin-top:4px
+    }
+    .result .big{font-size:30px;font-weight:800;letter-spacing:-.5px;margin:4px 0}
+    .result .small{color:#bbf7d0;font-size:13px;line-height:1.45}
+    .formula{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45}
+    .btn{
+      width:100%;border:0;border-radius:12px;padding:12px 14px;font-weight:800;
+      font-size:15px;background:var(--accent);color:#04110a;margin-top:12px
+    }
+    .hidden{display:none}
+    .note{font-size:12px;color:var(--muted);line-height:1.45}
+    .footer{text-align:center;color:#6b7280;font-size:11px;margin-top:16px}
+    .derived{
+      margin-top:10px;padding:10px 12px;border-radius:10px;background:#0f172a;
+      color:#cbd5e1;font-size:13px;border:1px solid var(--line)
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>Battery Pocket Calculator</h1>
+  <div class="sub">Discharge • Charge • Battery sizing — power or DC voltage × current</div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="discharge">DISCHARGE</button>
+    <button class="tab" data-tab="charge">CHARGE</button>
+    <button class="tab" data-tab="size">SIZE</button>
+  </div>
+
+  <section id="discharge">
+    <div class="card">
+      <div class="modebar">
+        <button class="modebtn active" id="dModePower" onclick="setDMode('power')">POWER</button>
+        <button class="modebtn" id="dModeVI" onclick="setDMode('vi')">VOLTAGE × CURRENT</button>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>Battery capacity</label>
+          <input id="dCap" type="number" step="any" value="100">
+        </div>
+        <div>
+          <label>Energy unit</label>
+          <select id="dCapUnit"><option>kWh</option><option>Wh</option><option>MWh</option></select>
+        </div>
+
+        <div id="dPowerField">
+          <label>Load power</label>
+          <input id="dLoad" type="number" step="any" value="20">
+        </div>
+        <div id="dPowerUnitField">
+          <label>Power unit</label>
+          <select id="dLoadUnit"><option>kW</option><option>W</option><option>MW</option></select>
+        </div>
+
+        <div id="dVoltageField" class="hidden">
+          <label>DC voltage</label>
+          <input id="dVoltage" type="number" step="any" value="800">
+        </div>
+        <div id="dVoltageUnitField" class="hidden">
+          <label>Voltage unit</label>
+          <select id="dVoltageUnit"><option>V</option><option>kV</option></select>
+        </div>
+
+        <div id="dCurrentField" class="hidden">
+          <label>DC current</label>
+          <input id="dCurrent" type="number" step="any" value="25">
+        </div>
+        <div id="dCurrentUnitField" class="hidden">
+          <label>Current unit</label>
+          <select id="dCurrentUnit"><option>A</option><option>kA</option></select>
+        </div>
+
+        <div>
+          <label>Current SoC (%)</label>
+          <input id="dSocStart" type="number" step="any" value="80">
+        </div>
+        <div>
+          <label>Minimum SoC (%)</label>
+          <input id="dSocEnd" type="number" step="any" value="20">
+        </div>
+
+        <div class="full">
+          <label>Discharge efficiency (%)</label>
+          <input id="dEff" type="number" step="any" value="95">
+        </div>
+
+        <div>
+          <label>Max battery discharge power (optional)</label>
+          <input id="dMaxPower" type="number" step="any" placeholder="e.g. 3.5">
+        </div>
+        <div>
+          <label>Power unit</label>
+          <select id="dMaxPowerUnit"><option>kW</option><option>W</option><option>MW</option></select>
+        </div>
+      </div>
+
+      <div class="derived hidden" id="dDerived"></div>
+      <button class="btn" onclick="calcDischarge()">CALCULATE</button>
+    </div>
+
+    <div class="result">
+      <div class="small">Estimated runtime</div>
+      <div class="big" id="dTime">2 h 51 min</div>
+      <div class="small" id="dInfo">Usable energy: 57.0 kWh</div>
+      <div class="formula">t = Capacity × (SoCstart − SoCmin) × η ÷ Load. If a max discharge power is entered, the calculator checks whether the requested load exceeds the battery/BMS limit.</div>
+      <div class="formula" id="dLimit"></div>
+    </div>
+  </section>
+
+  <section id="charge" class="hidden">
+    <div class="card">
+      <div class="modebar">
+        <button class="modebtn active" id="cModePower" onclick="setCMode('power')">POWER</button>
+        <button class="modebtn" id="cModeVI" onclick="setCMode('vi')">VOLTAGE × CURRENT</button>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>Battery capacity</label>
+          <input id="cCap" type="number" step="any" value="100">
+        </div>
+        <div>
+          <label>Energy unit</label>
+          <select id="cCapUnit"><option>kWh</option><option>Wh</option><option>MWh</option></select>
+        </div>
+
+        <div id="cPowerField">
+          <label>Charger power</label>
+          <input id="cPower" type="number" step="any" value="25">
+        </div>
+        <div id="cPowerUnitField">
+          <label>Power unit</label>
+          <select id="cPowerUnit"><option>kW</option><option>W</option><option>MW</option></select>
+        </div>
+
+        <div id="cVoltageField" class="hidden">
+          <label>DC charging voltage</label>
+          <input id="cVoltage" type="number" step="any" value="800">
+        </div>
+        <div id="cVoltageUnitField" class="hidden">
+          <label>Voltage unit</label>
+          <select id="cVoltageUnit"><option>V</option><option>kV</option></select>
+        </div>
+
+        <div id="cCurrentField" class="hidden">
+          <label>Charging current</label>
+          <input id="cCurrent" type="number" step="any" value="31.25">
+        </div>
+        <div id="cCurrentUnitField" class="hidden">
+          <label>Current unit</label>
+          <select id="cCurrentUnit"><option>A</option><option>kA</option></select>
+        </div>
+
+        <div>
+          <label>Start SoC (%)</label>
+          <input id="cSocStart" type="number" step="any" value="20">
+        </div>
+        <div>
+          <label>Target SoC (%)</label>
+          <input id="cSocEnd" type="number" step="any" value="90">
+        </div>
+
+        <div class="full">
+          <label>Charging efficiency (%)</label>
+          <input id="cEff" type="number" step="any" value="95">
+        </div>
+
+        <div>
+          <label>Max battery charge power (optional)</label>
+          <input id="cMaxPower" type="number" step="any" placeholder="e.g. 3.5">
+        </div>
+        <div>
+          <label>Power unit</label>
+          <select id="cMaxPowerUnit"><option>kW</option><option>W</option><option>MW</option></select>
+        </div>
+      </div>
+
+      <div class="derived hidden" id="cDerived"></div>
+      <button class="btn" onclick="calcCharge()">CALCULATE</button>
+    </div>
+
+    <div class="result">
+      <div class="small">Estimated charging time</div>
+      <div class="big" id="cTime">2 h 57 min</div>
+      <div class="small" id="cInfo">Energy to battery: 70.0 kWh</div>
+      <div class="formula">t = Capacity × (SoCtarget − SoCstart) ÷ (effective charge power × η). If a max charge power is entered, charge power is automatically capped at that limit.</div>
+      <div class="formula" id="cLimit"></div>
+    </div>
+  </section>
+
+  <section id="size" class="hidden">
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label>Required load</label>
+          <input id="sLoad" type="number" step="any" value="75">
+        </div>
+        <div>
+          <label>Power unit</label>
+          <select id="sLoadUnit"><option>kW</option><option>W</option><option>MW</option></select>
+        </div>
+
+        <div>
+          <label>Required runtime</label>
+          <input id="sTime" type="number" step="any" value="4">
+        </div>
+        <div>
+          <label>Time unit</label>
+          <select id="sTimeUnit"><option>h</option><option>min</option></select>
+        </div>
+
+        <div>
+          <label>Start SoC (%)</label>
+          <input id="sSocStart" type="number" step="any" value="100">
+        </div>
+        <div>
+          <label>Minimum SoC (%)</label>
+          <input id="sSocEnd" type="number" step="any" value="20">
+        </div>
+
+        <div>
+          <label>System efficiency (%)</label>
+          <input id="sEff" type="number" step="any" value="95">
+        </div>
+        <div>
+          <label>Design reserve (%)</label>
+          <input id="sReserve" type="number" step="any" value="0">
+        </div>
+      </div>
+      <button class="btn" onclick="calcSize()">CALCULATE</button>
+    </div>
+
+    <div class="result">
+      <div class="small">Required nominal battery capacity</div>
+      <div class="big" id="sCap">394.7 kWh</div>
+      <div class="small" id="sInfo">Load energy: 300.0 kWh • Usable SoC window: 80%</div>
+      <div class="formula">Capacity = Load × Time ÷ (usable SoC × η), then + design reserve</div>
+    </div>
+  </section>
+
+  <div class="card">
+    <div class="note">
+      Voltage × current mode uses DC power P = U × I. The estimate is idealized:
+      real systems can be limited by BMS power/current limits, C-rate, temperature, charger tapering,
+      auxiliary loads and ageing.
+    </div>
+  </div>
+
+  <div class="footer">Battery Pocket Calculator v0.3</div>
+</div>
+
+<script>
+let dMode='power', cMode='power';
+
+function toKWh(v,u){v=Number(v); return u==="Wh"?v/1000:u==="MWh"?v*1000:v}
+function toKW(v,u){v=Number(v); return u==="W"?v/1000:u==="MW"?v*1000:v}
+function toV(v,u){v=Number(v); return u==="kV"?v*1000:v}
+function toA(v,u){v=Number(v); return u==="kA"?v*1000:v}
+function clampSoc(v){return Math.max(0,Math.min(100,Number(v)))}
+
+function formatHours(h){
+  if(!isFinite(h) || h<0) return "—";
+  const totalMin=Math.round(h*60);
+  const days=Math.floor(totalMin/1440);
+  const hrs=Math.floor((totalMin%1440)/60);
+  const mins=totalMin%60;
+  if(days>0) return `${days} d ${hrs} h ${mins} min`;
+  if(hrs>0) return `${hrs} h ${mins} min`;
+  return `${mins} min`;
+}
+function niceEnergy(kWh){
+  if(!isFinite(kWh)) return "—";
+  if(kWh>=1000) return `${(kWh/1000).toFixed(3)} MWh`;
+  if(kWh<1) return `${(kWh*1000).toFixed(0)} Wh`;
+  return `${kWh.toFixed(1)} kWh`;
+}
+function nicePower(kW){
+  if(!isFinite(kW)) return "—";
+  if(kW>=1000) return `${(kW/1000).toFixed(3)} MW`;
+  if(kW<1) return `${(kW*1000).toFixed(0)} W`;
+  return `${kW.toFixed(2)} kW`;
+}
+
+function setDMode(mode){
+  dMode=mode;
+  dModePower.classList.toggle('active',mode==='power');
+  dModeVI.classList.toggle('active',mode==='vi');
+  ['dPowerField','dPowerUnitField'].forEach(id=>document.getElementById(id).classList.toggle('hidden',mode!=='power'));
+  ['dVoltageField','dVoltageUnitField','dCurrentField','dCurrentUnitField'].forEach(id=>document.getElementById(id).classList.toggle('hidden',mode!=='vi'));
+  dDerived.classList.toggle('hidden',mode!=='vi');
+  calcDischarge();
+}
+function setCMode(mode){
+  cMode=mode;
+  cModePower.classList.toggle('active',mode==='power');
+  cModeVI.classList.toggle('active',mode==='vi');
+  ['cPowerField','cPowerUnitField'].forEach(id=>document.getElementById(id).classList.toggle('hidden',mode!=='power'));
+  ['cVoltageField','cVoltageUnitField','cCurrentField','cCurrentUnitField'].forEach(id=>document.getElementById(id).classList.toggle('hidden',mode!=='vi'));
+  cDerived.classList.toggle('hidden',mode!=='vi');
+  calcCharge();
+}
+
+function calcDischarge(){
+  const cap=toKWh(dCap.value,dCapUnit.value);
+  const s0=clampSoc(dSocStart.value), s1=clampSoc(dSocEnd.value), eff=Number(dEff.value)/100;
+  let load;
+  if(dMode==='power'){
+    load=toKW(dLoad.value,dLoadUnit.value);
+  }else{
+    const v=toV(dVoltage.value,dVoltageUnit.value), a=toA(dCurrent.value,dCurrentUnit.value);
+    load=v*a/1000;
+    dDerived.textContent=`Calculated DC load power: ${nicePower(load)}  (P = U × I)`;
+  }
+
+  const maxRaw=Number(dMaxPower.value);
+  const maxP=maxRaw>0 ? toKW(maxRaw,dMaxPowerUnit.value) : NaN;
+  const usable=cap*Math.max(0,(s0-s1)/100)*eff;
+  const h=load>0?usable/load:NaN;
+
+  dTime.textContent=formatHours(h);
+  dInfo.textContent=`Usable energy: ${niceEnergy(usable)} • Load: ${nicePower(load)} • SoC window: ${Math.max(0,s0-s1).toFixed(1)}%`;
+
+  if(isFinite(maxP)){
+    const cRate=maxP/cap;
+    if(load>maxP){
+      dLimit.textContent=`⚠ Requested load ${nicePower(load)} exceeds battery max discharge power ${nicePower(maxP)}. Battery/BMS cannot continuously supply this load. Max-power C-rate ≈ ${cRate.toFixed(2)}C.`;
+      dLimit.style.color="#fca5a5";
+    }else{
+      dLimit.textContent=`✓ Load is within max discharge power ${nicePower(maxP)}. Power margin: ${nicePower(maxP-load)}. Max-power C-rate ≈ ${cRate.toFixed(2)}C.`;
+      dLimit.style.color="#bbf7d0";
+    }
+  }else{
+    dLimit.textContent="";
+  }
+}
+
+function calcCharge(){
+  const cap=toKWh(cCap.value,cCapUnit.value);
+  const s0=clampSoc(cSocStart.value), s1=clampSoc(cSocEnd.value), eff=Number(cEff.value)/100;
+  let requestedP;
+  if(cMode==='power'){
+    requestedP=toKW(cPower.value,cPowerUnit.value);
+  }else{
+    const v=toV(cVoltage.value,cVoltageUnit.value), a=toA(cCurrent.value,cCurrentUnit.value);
+    requestedP=v*a/1000;
+    cDerived.textContent=`Calculated DC charging power: ${nicePower(requestedP)}  (P = U × I)`;
+  }
+
+  const maxRaw=Number(cMaxPower.value);
+  const maxP=maxRaw>0 ? toKW(maxRaw,cMaxPowerUnit.value) : NaN;
+  const effectiveP=isFinite(maxP) ? Math.min(requestedP,maxP) : requestedP;
+
+  const eBatt=cap*Math.max(0,(s1-s0)/100);
+  const h=(effectiveP>0 && eff>0)?eBatt/(effectiveP*eff):NaN;
+  const eInput=eff>0?eBatt/eff:NaN;
+
+  cTime.textContent=formatHours(h);
+  cInfo.textContent=`Energy to battery: ${niceEnergy(eBatt)} • Effective charge power: ${nicePower(effectiveP)} • Input energy ≈ ${niceEnergy(eInput)}`;
+
+  if(isFinite(maxP)){
+    const cRate=maxP/cap;
+    if(requestedP>maxP){
+      cLimit.textContent=`⚠ Requested charger power ${nicePower(requestedP)} is above battery limit ${nicePower(maxP)}. Runtime is calculated using the capped power ${nicePower(maxP)}. Max-power C-rate ≈ ${cRate.toFixed(2)}C.`;
+      cLimit.style.color="#fbbf24";
+    }else{
+      cLimit.textContent=`✓ Charge power is within battery limit ${nicePower(maxP)}. Power margin: ${nicePower(maxP-requestedP)}. Max-power C-rate ≈ ${cRate.toFixed(2)}C.`;
+      cLimit.style.color="#bbf7d0";
+    }
+  }else{
+    cLimit.textContent="";
+  }
+}
+
+function calcSize(){
+  const load=toKW(sLoad.value,sLoadUnit.value);
+  let time=Number(sTime.value); if(sTimeUnit.value==="min") time/=60;
+  const s0=clampSoc(sSocStart.value), s1=clampSoc(sSocEnd.value);
+  const eff=Number(sEff.value)/100, reserve=Number(sReserve.value)/100;
+  const window=Math.max(0,(s0-s1)/100);
+  const loadE=load*time;
+  const cap=(window>0 && eff>0)?loadE/(window*eff)*(1+reserve):NaN;
+  sCap.textContent=niceEnergy(cap);
+  sInfo.textContent=`Load energy: ${niceEnergy(loadE)} • Usable SoC window: ${(window*100).toFixed(1)}% • Reserve: ${(reserve*100).toFixed(1)}%`;
+}
+
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    ["discharge","charge","size"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+    document.getElementById(btn.dataset.tab).classList.remove("hidden");
+  });
+});
+
+[
+'dCap','dCapUnit','dLoad','dLoadUnit','dVoltage','dVoltageUnit','dCurrent','dCurrentUnit','dSocStart','dSocEnd','dEff','dMaxPower','dMaxPowerUnit'
+].forEach(id=>document.getElementById(id).addEventListener("input",calcDischarge));
+
+[
+'cCap','cCapUnit','cPower','cPowerUnit','cVoltage','cVoltageUnit','cCurrent','cCurrentUnit','cSocStart','cSocEnd','cEff','cMaxPower','cMaxPowerUnit'
+].forEach(id=>document.getElementById(id).addEventListener("input",calcCharge));
+
+['sLoad','sLoadUnit','sTime','sTimeUnit','sSocStart','sSocEnd','sEff','sReserve']
+.forEach(id=>document.getElementById(id).addEventListener("input",calcSize));
+
+calcDischarge(); calcCharge(); calcSize();
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
